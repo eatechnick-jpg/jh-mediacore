@@ -157,7 +157,8 @@
     outputFrame=requestAnimationFrame(drawOutput);
   };
   drawOutput();
-\n  const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
+
+  const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
   $("testEnabled").addEventListener("change",()=>{testCanvas.hidden=!$("testEnabled").checked;if($("testEnabled").checked){drawTestPattern();$("placeholder").hidden=true;message("Festes Testbild aktiv. Auflösung: "+testCanvas.width+" × "+testCanvas.height);}else{$("placeholder").hidden=current>=0;message("Testbild deaktiviert.");}});
   $("testType").addEventListener("change",drawTestPattern);
   $("signalPreset").addEventListener("change",()=>{const v=$("signalPreset").value;if(v!=="custom"){const [w,h]=v.split("x");$("mapWidth").value=w;$("mapHeight").value=h;applyMapping();}});
