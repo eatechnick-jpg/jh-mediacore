@@ -102,7 +102,7 @@
   video.addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playState").textContent="PLAYING";saveState();});
   video.addEventListener("pause",()=>{$("playBtn").textContent="▶";$("playState").textContent="PAUSED";saveState();});
   video.addEventListener("timeupdate",()=>{if(Number.isFinite(video.duration)&&video.duration>0){$("seek").value=String(Math.round(video.currentTime/video.duration*1000));$("durationLabel").textContent=fmt(video.currentTime)+" / "+fmt(video.duration);}saveState();});
-  video.addEventListener("ended",()=>{if(!video.loop&&items.length>1)select((current+1)%items.length,true);});
+  video.addEventListener("ended",async()=>{if($("loopToggle").checked){video.currentTime=0;try{await video.play();}catch(e){message("Loop pausiert – bitte Play drücken.");}}else if(items.length>1){select((current+1)%items.length,true);}});
   video.addEventListener("error",()=>{message("Dieses Dateiformat oder dieser Codec wird vom Browser nicht unterstützt.");$("playState").textContent="ERROR";});
 
   // Output mapping, fixed test patterns, playback speed and external cast targets.
@@ -168,8 +168,10 @@
   $("slowerBtn").addEventListener("click",()=>setSpeed(video.playbackRate-.25));
   $("fasterBtn").addEventListener("click",()=>setSpeed(video.playbackRate+.25));
   $("normalSpeedBtn").addEventListener("click",()=>setSpeed(1));
-  $("loopToggle").addEventListener("change",()=>{video.loop=$("loopToggle").checked;try{localStorage.setItem("jhmc-loop",String(video.loop));}catch(e){}message(video.loop?"Loop aktiviert.":"Loop deaktiviert.");});
-  try{const savedMap=JSON.parse(localStorage.getItem("jhmc-output-map")||"null");if(savedMap){$("mapWidth").value=savedMap.w;$("mapHeight").value=savedMap.h;$("scaleX").value=savedMap.sx;$("scaleY").value=savedMap.sy;$("offsetX").value=savedMap.ox;$("offsetY").value=savedMap.oy;$("scaleMode").value=savedMap.mode;}$("loopToggle").checked=localStorage.getItem("jhmc-loop")==="true";video.loop=$("loopToggle").checked;}catch(e){}
+  const syncLoop=()=>{const enabled=$("loopToggle").checked;$("loopBtn").textContent=enabled?"LOOP AN":"LOOP AUS";$("loopBtn").setAttribute("aria-pressed",String(enabled));$("loopBtn").setAttribute("aria-label",enabled?"Loop ausschalten":"Loop einschalten");try{localStorage.setItem("jhmc-loop",String(enabled));}catch(e){} };
+  $("loopToggle").addEventListener("change",()=>{syncLoop();message($("loopToggle").checked?"Loop aktiviert – aktuelles Medium wiederholt sich endlos.":"Loop deaktiviert.");});
+  $("loopBtn").addEventListener("click",()=>{$("loopToggle").checked=!$("loopToggle").checked;syncLoop();message($("loopToggle").checked?"Loop aktiviert – aktuelles Medium wiederholt sich endlos.":"Loop deaktiviert.");});
+  try{const savedMap=JSON.parse(localStorage.getItem("jhmc-output-map")||"null");if(savedMap){$("mapWidth").value=savedMap.w;$("mapHeight").value=savedMap.h;$("scaleX").value=savedMap.sx;$("scaleY").value=savedMap.sy;$("offsetX").value=savedMap.ox;$("offsetY").value=savedMap.oy;$("scaleMode").value=savedMap.mode;}$("loopToggle").checked=localStorage.getItem("jhmc-loop")==="true";syncLoop();}catch(e){}
   applyMapping();
   $("airplayBtn").addEventListener("click",()=>{if(typeof video.webkitShowPlaybackTargetPicker==="function"){video.webkitShowPlaybackTargetPicker();}else message("AirPlay-Auswahl ist in diesem Browser nicht verfügbar.");});
   const setCastState=value=>$("castState").textContent=value;
