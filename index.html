@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="JH MediaCore – lokaler Offline-Mediaplayer">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>JH MediaCore</title>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><div class="mark">JH</div><div><strong>JH MediaCore</strong><small>LOCAL MEDIA SYSTEM</small></div></div>
+      <div class="header-actions"><span id="storageState" class="state">LOCAL</span><button id="installBtn" class="quiet" hidden>Installieren</button></div>
+    </header>
+    <section class="workspace">
+      <aside class="library panel">
+        <div class="section-head"><div><span class="eyebrow">MEDIA MANAGEMENT</span><h1>Mediathek</h1></div><button id="addBtn" class="primary">＋ Import</button><input id="fileInput" type="file" accept="video/*,audio/*" multiple hidden></div>
+        <div class="library-tools"><span id="mediaCount">0 MEDIEN</span><button id="clearBtn" class="text-btn">Liste leeren</button></div>
+        <ul id="playlist" class="playlist"><li class="empty">Noch keine Medien importiert.<br>Wähle „Import“, um lokale Dateien hinzuzufügen.</li></ul>
+      </aside>
+      <section class="stage panel">
+        <div class="stage-head"><span class="eyebrow">OUTPUT / PLAYER 01</span><span id="playState" class="state">STANDBY</span></div>
+        <div class="screen" id="screen">
+          <video id="media" playsinline preload="metadata"></video>
+          <div id="placeholder" class="placeholder"><div class="play-symbol">▶</div><strong>JH MEDIACORE</strong><span>SELECT MEDIA TO START</span></div>
+        </div>
+        <div class="now-playing"><div><span class="eyebrow">NOW PLAYING</span><h2 id="nowTitle">Kein Medium ausgewählt</h2><p id="nowMeta">Importiere eine lokale Audio- oder Videodatei.</p></div><span id="durationLabel" class="time">00:00 / 00:00</span></div>
+        <input id="seek" class="seek" type="range" min="0" max="1000" value="0" aria-label="Wiedergabeposition">
+        <div class="transport">
+          <button id="prevBtn" class="transport-btn" aria-label="Vorheriges Medium">|◀</button>
+          <button id="playBtn" class="play-btn" aria-label="Wiedergabe">▶</button>
+          <button id="nextBtn" class="transport-btn" aria-label="Nächstes Medium">▶|</button>
+          <span class="transport-spacer"></span><button id="fullscreenBtn" class="quiet">Vollbild ⛶</button>
+        </div>
+        <div id="message" class="message" role="status">Bereit. Medien werden lokal auf diesem Gerät verwaltet.</div>
+      </section>
+    </section>
+    <footer><span>JH MEDIACORE · REBUILD 0.1.0</span><span>OFFLINE-FIRST · DEVICE STORAGE</span></footer>
+  </main>
+  <script src="./app.js" defer></script>
+</body>
+</html>
