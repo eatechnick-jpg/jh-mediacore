@@ -101,14 +101,14 @@
   video.addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playState").textContent="PLAYING";saveState();});
   video.addEventListener("pause",()=>{$("playBtn").textContent="▶";$("playState").textContent="PAUSED";saveState();});
   video.addEventListener("timeupdate",()=>{if(Number.isFinite(video.duration)&&video.duration>0){$("seek").value=String(Math.round(video.currentTime/video.duration*1000));$("durationLabel").textContent=fmt(video.currentTime)+" / "+fmt(video.duration);}saveState();});
-  video.addEventListener("ended",()=>{if(items.length>1)select((current+1)%items.length,true);});
+  video.addEventListener("ended",()=>{if(!video.loop&&items.length>1)select((current+1)%items.length,true);});
   video.addEventListener("error",()=>{message("Dieses Dateiformat oder dieser Codec wird vom Browser nicht unterstützt.");$("playState").textContent="ERROR";});
 
   // Output mapping, fixed test patterns, playback speed and external cast targets.
   const testCanvas=$("testPattern"), testCtx=testCanvas.getContext("2d");
   const bounded=(value,min,max,fallback)=>{const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;};
   const drawTestPattern=()=>{
-    const w=bounded($("mapWidth").value,1,7680,1564),h=bounded($("mapHeight").value,1,4320,384);
+    const w=bounded($("mapWidth").value,1,7680,1536),h=bounded($("mapHeight").value,1,4320,384);
     testCanvas.width=w;testCanvas.height=h;
     const type=$("testType").value,ctx=testCtx;
     ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
@@ -123,12 +123,40 @@
     const w=bounded($("mapWidth").value,1,7680,1564),h=bounded($("mapHeight").value,1,4320,384);
     const sx=bounded($("scaleX").value,10,400,100)/100,sy=bounded($("scaleY").value,10,400,100)/100;
     const ox=bounded($("offsetX").value,-100,100,0),oy=bounded($("offsetY").value,-100,100,0);
-    const screen=$("screen");screen.style.setProperty("--output-ratio",w+" / "+h);screen.style.setProperty("--fit-mode",$("scaleMode").value);screen.style.setProperty("--scale-x",sx);screen.style.setProperty("--scale-y",sy);screen.style.setProperty("--offset-x",ox+"%");screen.style.setProperty("--offset-y",oy+"%");
+    const screen=$("screen");screen.style.setProperty("--fit-mode",$("scaleMode").value);
     drawTestPattern();
     try{localStorage.setItem("jhmc-output-map",JSON.stringify({w,h,sx:sx*100,sy:sy*100,ox,oy,mode:$("scaleMode").value}));}catch(e){}
-    message("Output-Mapping angewendet: "+w+" × "+h+" · "+$("scaleMode").selectedOptions[0].text);
+    message("LED-Fenster "+w+" × "+h+" wird mittig in ein HDMI-Raster 1920 × 1080 komponiert. HDMI-Timing bleibt iPad-gesteuert.");
   };
-  const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
+
+  // Compose a standard 1920x1080 HDMI frame. LED pixels occupy a centered, adjustable viewport.
+  const hdmiCanvas=$("outputCanvas"),hdmiCtx=hdmiCanvas.getContext("2d",{alpha:false});
+  const HDMI_W=1920,HDMI_H=1080;
+  let outputFrame=0;
+  const drawOutput=()=>{
+    const w=bounded($("mapWidth").value,1,7680,1536),h=bounded($("mapHeight").value,1,4320,384);
+    const sx=bounded($("scaleX").value,10,400,100)/100,sy=bounded($("scaleY").value,10,400,100)/100;
+    const ox=bounded($("offsetX").value,-100,100,0),oy=bounded($("offsetY").value,-100,100,0);
+    const dw=w*sx,dh=h*sy;
+    const dx=(HDMI_W-dw)/2+(ox/100)*HDMI_W,dy=(HDMI_H-dh)/2+(oy/100)*HDMI_H;
+    hdmiCtx.fillStyle="#000";hdmiCtx.fillRect(0,0,HDMI_W,HDMI_H);
+    const source=$("testEnabled").checked?testCanvas:video;
+    const ready=$("testEnabled").checked?(testCanvas.width>0&&testCanvas.height>0):(video.readyState>=2&&video.videoWidth>0);
+    if(ready){
+      const sw=$("testEnabled").checked?testCanvas.width:video.videoWidth,sh=$("testEnabled").checked?testCanvas.height:video.videoHeight;
+      const mode=$("scaleMode").value;let sx0=0,sy0=0,sw0=sw,sh0=sh;
+      if(mode!=="fill"){
+        const factor=mode==="cover"?Math.max(dw/sw,dh/sh):Math.min(dw/sw,dh/sh);
+        sw0=dw/factor;sh0=dh/factor;sx0=(sw-sw0)/2;sy0=(sh-sh0)/2;
+      }
+      hdmiCtx.save();hdmiCtx.beginPath();hdmiCtx.rect(Math.max(0,dx),Math.max(0,dy),Math.max(0,Math.min(HDMI_W-dx,dw)),Math.max(0,Math.min(HDMI_H-dy,dh)));hdmiCtx.clip();
+      try{hdmiCtx.drawImage(source,sx0,sy0,sw0,sh0,dx,dy,dw,dh);}catch(e){}
+      hdmiCtx.restore();
+    }
+    outputFrame=requestAnimationFrame(drawOutput);
+  };
+  drawOutput();
+\n  const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
   $("testEnabled").addEventListener("change",()=>{testCanvas.hidden=!$("testEnabled").checked;if($("testEnabled").checked){drawTestPattern();$("placeholder").hidden=true;message("Festes Testbild aktiv. Auflösung: "+testCanvas.width+" × "+testCanvas.height);}else{$("placeholder").hidden=current>=0;message("Testbild deaktiviert.");}});
   $("testType").addEventListener("change",drawTestPattern);
   $("signalPreset").addEventListener("change",()=>{const v=$("signalPreset").value;if(v!=="custom"){const [w,h]=v.split("x");$("mapWidth").value=w;$("mapHeight").value=h;applyMapping();}});
