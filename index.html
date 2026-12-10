@@ -25,6 +25,7 @@
         <div class="stage-head"><span class="eyebrow">OUTPUT / PLAYER 01</span><span id="playState" class="state">STANDBY</span></div>
         <div class="screen" id="screen">
           <video id="media" playsinline preload="metadata"></video>
+          <canvas id="testPattern" class="test-pattern" hidden aria-label="Testbild"></canvas>
           <div id="placeholder" class="placeholder"><div class="play-symbol">▶</div><strong>JH MEDIACORE</strong><span>SELECT MEDIA TO START</span></div>
         </div>
         <div class="now-playing"><div><span class="eyebrow">NOW PLAYING</span><h2 id="nowTitle">Kein Medium ausgewählt</h2><p id="nowMeta">Importiere eine lokale Audio- oder Videodatei.</p></div><span id="durationLabel" class="time">00:00 / 00:00</span></div>
@@ -35,6 +36,39 @@
           <button id="nextBtn" class="transport-btn" aria-label="Nächstes Medium">▶|</button>
           <span class="transport-spacer"></span><button id="fullscreenBtn" class="quiet">Vollbild ⛶</button>
         </div>
+        <section class="control-panel">
+          <div class="control-section">
+            <div class="control-title"><span class="eyebrow">TEST GENERATOR</span><label class="inline-toggle"><input id="testEnabled" type="checkbox"> Testbild aktiv</label></div>
+            <div class="control-grid">
+              <label>Testbild<select id="testType"><option value="bars">Farbbalken</option><option value="grid">Raster + Crosshair</option><option value="gray">Graustufen</option><option value="black">Schwarz</option><option value="white">Weiß</option><option value="red">Rot</option><option value="green">Grün</option><option value="blue">Blau</option></select></label>
+              <label>Signalauflösung<select id="signalPreset"><option value="custom">Benutzerdefiniert</option><option value="1920x1080">1920 × 1080</option><option value="3840x2160">3840 × 2160</option><option value="1564x384">1564 × 384</option><option value="1536x364">1536 × 364</option></select></label>
+            </div>
+          </div>
+          <div class="control-section">
+            <div class="control-title"><span class="eyebrow">OUTPUT MAPPING / SCALING</span><button id="applyMapping" class="text-btn">Anwenden</button></div>
+            <div class="control-grid mapping-grid">
+              <label>Output Breite (px)<input id="mapWidth" type="number" min="1" max="7680" value="1564"></label>
+              <label>Output Höhe (px)<input id="mapHeight" type="number" min="1" max="4320" value="384"></label>
+              <label>Scaling<select id="scaleMode"><option value="contain">Fit – vollständig</option><option value="cover">Fill – füllen</option><option value="fill">Stretch – verzerren</option></select></label>
+              <label>Horizontal (%)<input id="scaleX" type="number" min="10" max="400" value="100"></label>
+              <label>Vertikal (%)<input id="scaleY" type="number" min="10" max="400" value="100"></label>
+              <label>Position X (%)<input id="offsetX" type="number" min="-100" max="100" value="0"></label>
+              <label>Position Y (%)<input id="offsetY" type="number" min="-100" max="100" value="0"></label>
+            </div>
+            <div class="mapping-presets"><button class="text-btn" data-map="1564x384">LED 1564×384</button><button class="text-btn" data-map="1536x364">LED 1536×364</button><button class="text-btn" data-map="1920x1080">Full HD</button></div>
+          </div>
+          <div class="control-section">
+            <div class="control-title"><span class="eyebrow">PLAYBACK SPEED</span><strong id="speedLabel">1.00×</strong></div>
+            <div class="speed-row"><button id="slowerBtn" class="text-btn">− Slower</button><input id="speedRange" type="range" min="0.25" max="2" step="0.05" value="1"><button id="fasterBtn" class="text-btn">Faster +</button><button id="normalSpeedBtn" class="text-btn">1×</button></div>
+            <label class="inline-toggle"><input id="loopToggle" type="checkbox"> Loop – aktuelles Medium endlos wiederholen</label>
+          </div>
+          <div class="control-section">
+            <div class="control-title"><span class="eyebrow">CAST / EXTERNAL OUTPUT</span><span id="castState" class="state">NICHT VERBUNDEN</span></div>
+            <label>Direkte Stream-URL (für Chromecast erreichbar)<input id="castUrl" type="url" placeholder="https://server/video.mp4"></label>
+            <div class="cast-actions"><button id="castBtn" class="primary">Chromecast auswählen</button><button id="airplayBtn" class="text-btn">AirPlay</button><button id="castStopBtn" class="text-btn">Verbindung trennen</button></div>
+            <p class="help">Chromecast benötigt eine direkte, vom Empfänger erreichbare HTTP(S)-Medienadresse. Lokale iPad-Dateien und Testbilder werden nicht direkt übertragen.</p>
+          </div>
+        </section>
         <div id="message" class="message" role="status">Bereit. Medien werden lokal auf diesem Gerät verwaltet.</div>
       </section>
     </section>
