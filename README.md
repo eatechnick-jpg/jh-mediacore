@@ -9,6 +9,10 @@ Offline-first media-player PWA foundation for iPad and desktop.
 - Import local media through the browser file picker
 - Local playlist with reorder, remove and selection
 - Browser-native playback for formats supported by the device
+- Fixed test pattern generator: color bars, grid/crosshair, grayscale and solid colors
+- Output canvas aspect mapping with configurable pixel dimensions, Fit/Fill/Stretch, scale and X/Y offset
+- Playback loop and adjustable playback speed (0.25×–2.00×)
+- Chromecast sender for direct HTTP(S) media URLs in supported Chrome browsers; AirPlay picker where the browser exposes it
 - Playback position and playlist metadata persistence in IndexedDB/local storage
 - JSON backup export and restore for imported media files
 - Browser storage usage indicator and high-usage warning
@@ -19,7 +23,10 @@ Offline-first media-player PWA foundation for iPad and desktop.
 - A web app cannot browse arbitrary iPad storage without the user selecting files.
 - Browser storage can be evicted; use the built-in JSON backup and keep a second copy outside the iPad. Large backups need sufficient free memory and storage.
 - Autoplay, background playback and exact frame recovery are not guaranteed by iPadOS.
-- NDI ingest, DXV3 decoding, multi-output HDMI routing and hardware output control are NOT implemented in this baseline. They require a compatible native runtime, decoder and/or external hardware integration.
+- NDI ingest, DXV3 decoding, multi-output HDMI routing and hardware output control are NOT implemented in this PWA.
+- The mapping controls define the preview/output viewport geometry; they do not force the iPad's physical HDMI transmitter to emit an arbitrary hardware timing such as 1564×384. That requires an output adapter/scaler or native hardware pipeline that supports the exact mode.
+- Chromecast casting currently accepts direct HTTP(S) media URLs reachable by the Chromecast. IndexedDB files and local `blob:` URLs cannot be delivered directly to a Chromecast by a browser-only PWA. The Cast SDK device picker targets one receiver session at a time; simultaneous multi-room casting needs a different sender/receiver architecture.
+- The Google Cast Web Sender SDK requires internet access and a supported Chrome environment. It is not a guaranteed feature in iPad Safari or the installed iOS PWA. AirPlay is exposed only where the browser provides its native picker.
 - Test media codecs and playback on the actual iPad and show hardware before live use.
 
 ## Run
@@ -36,4 +43,4 @@ Use **Backup exportieren** to create a JSON archive containing the imported medi
 - `sw.js` offline app-shell cache
 
 ## Version
-Rebuild baseline 0.1.0.
+Output-control rebuild 0.2.0.
