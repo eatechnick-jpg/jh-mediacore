@@ -103,6 +103,64 @@
   video.addEventListener("timeupdate",()=>{if(Number.isFinite(video.duration)&&video.duration>0){$("seek").value=String(Math.round(video.currentTime/video.duration*1000));$("durationLabel").textContent=fmt(video.currentTime)+" / "+fmt(video.duration);}saveState();});
   video.addEventListener("ended",()=>{if(items.length>1)select((current+1)%items.length,true);});
   video.addEventListener("error",()=>{message("Dieses Dateiformat oder dieser Codec wird vom Browser nicht unterstützt.");$("playState").textContent="ERROR";});
+
+  // Output mapping, fixed test patterns, playback speed and external cast targets.
+  const testCanvas=$("testPattern"), testCtx=testCanvas.getContext("2d");
+  const bounded=(value,min,max,fallback)=>{const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;};
+  const drawTestPattern=()=>{
+    const w=bounded($("mapWidth").value,1,7680,1564),h=bounded($("mapHeight").value,1,4320,384);
+    testCanvas.width=w;testCanvas.height=h;
+    const type=$("testType").value,ctx=testCtx;
+    ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
+    if(type==="black"){ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);}
+    else if(type==="white"||type==="red"||type==="green"||type==="blue"){ctx.fillStyle=({white:"#fff",red:"#f00",green:"#0f0",blue:"#00f"})[type];ctx.fillRect(0,0,w,h);}
+    else if(type==="gray"){for(let i=0;i<16;i++){ctx.fillStyle="rgb("+Math.round(i*255/15)+","+Math.round(i*255/15)+","+Math.round(i*255/15)+")";ctx.fillRect(i*w/16,0,w/16+1,h);}}
+    else if(type==="bars"){const colors=["#fff","#ff0","#0ff","#0f0","#f0f","#f00","#00f"];colors.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(i*w/7,0,w/7+1,h*.72);});for(let i=0;i<7;i++){ctx.fillStyle=["#000","#111","#222","#333","#444","#555","#666"][i];ctx.fillRect(i*w/7,h*.72,w/7+1,h*.28);}}
+    else {ctx.strokeStyle="#19e6ff";ctx.lineWidth=Math.max(1,w/1200);for(let x=0;x<=w;x+=Math.max(1,Math.round(w/20))){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<=h;y+=Math.max(1,Math.round(h/10))){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.strokeStyle="#ff315e";ctx.lineWidth=Math.max(2,w/500);ctx.beginPath();ctx.moveTo(w/2,0);ctx.lineTo(w/2,h);ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.strokeStyle="#fff";ctx.strokeRect(w*.01,h*.03,w*.98,h*.94);}
+    ctx.fillStyle=type==="black"?"#fff":"#111";ctx.font="bold "+Math.max(12,Math.round(h*.045))+"px sans-serif";ctx.fillText(w+" × "+h+" · "+type.toUpperCase(),Math.max(8,w*.02),Math.max(18,h*.09));
+  };
+  const applyMapping=()=>{
+    const w=bounded($("mapWidth").value,1,7680,1564),h=bounded($("mapHeight").value,1,4320,384);
+    const sx=bounded($("scaleX").value,10,400,100)/100,sy=bounded($("scaleY").value,10,400,100)/100;
+    const ox=bounded($("offsetX").value,-100,100,0),oy=bounded($("offsetY").value,-100,100,0);
+    const screen=$("screen");screen.style.setProperty("--output-ratio",w+" / "+h);screen.style.setProperty("--fit-mode",$("scaleMode").value);screen.style.setProperty("--scale-x",sx);screen.style.setProperty("--scale-y",sy);screen.style.setProperty("--offset-x",ox+"%");screen.style.setProperty("--offset-y",oy+"%");
+    drawTestPattern();
+    try{localStorage.setItem("jhmc-output-map",JSON.stringify({w,h,sx:sx*100,sy:sy*100,ox,oy,mode:$("scaleMode").value}));}catch(e){}
+    message("Output-Mapping angewendet: "+w+" × "+h+" · "+$("scaleMode").selectedOptions[0].text);
+  };
+  const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
+  $("testEnabled").addEventListener("change",()=>{testCanvas.hidden=!$("testEnabled").checked;if($("testEnabled").checked){drawTestPattern();$("placeholder").hidden=true;message("Festes Testbild aktiv. Auflösung: "+testCanvas.width+" × "+testCanvas.height);}else{$("placeholder").hidden=current>=0;message("Testbild deaktiviert.");}});
+  $("testType").addEventListener("change",drawTestPattern);
+  $("signalPreset").addEventListener("change",()=>{const v=$("signalPreset").value;if(v!=="custom"){const [w,h]=v.split("x");$("mapWidth").value=w;$("mapHeight").value=h;applyMapping();}});
+  $("applyMapping").addEventListener("click",applyMapping);
+  document.querySelectorAll("[data-map]").forEach(button=>button.addEventListener("click",()=>{const [w,h]=button.dataset.map.split("x");$("mapWidth").value=w;$("mapHeight").value=h;$("signalPreset").value=button.dataset.map;applyMapping();}));
+  $("speedRange").addEventListener("input",e=>setSpeed(e.target.value));
+  $("slowerBtn").addEventListener("click",()=>setSpeed(video.playbackRate-.25));
+  $("fasterBtn").addEventListener("click",()=>setSpeed(video.playbackRate+.25));
+  $("normalSpeedBtn").addEventListener("click",()=>setSpeed(1));
+  $("loopToggle").addEventListener("change",()=>{video.loop=$("loopToggle").checked;try{localStorage.setItem("jhmc-loop",String(video.loop));}catch(e){}message(video.loop?"Loop aktiviert.":"Loop deaktiviert.");});
+  try{const savedMap=JSON.parse(localStorage.getItem("jhmc-output-map")||"null");if(savedMap){$("mapWidth").value=savedMap.w;$("mapHeight").value=savedMap.h;$("scaleX").value=savedMap.sx;$("scaleY").value=savedMap.sy;$("offsetX").value=savedMap.ox;$("offsetY").value=savedMap.oy;$("scaleMode").value=savedMap.mode;}$("loopToggle").checked=localStorage.getItem("jhmc-loop")==="true";video.loop=$("loopToggle").checked;}catch(e){}
+  applyMapping();
+  $("airplayBtn").addEventListener("click",()=>{if(typeof video.webkitShowPlaybackTargetPicker==="function"){video.webkitShowPlaybackTargetPicker();}else message("AirPlay-Auswahl ist in diesem Browser nicht verfügbar.");});
+  const setCastState=value=>$("castState").textContent=value;
+  let castReady=false,castSession=null;
+  window.__onGCastApiAvailable=available=>{
+    if(!available){setCastState("CAST NICHT VERFÜGBAR");return;}
+    try{cast.framework.CastContext.getInstance().setOptions({receiverApplicationId:chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});castReady=true;setCastState("CAST BEREIT");}catch(e){setCastState("CAST FEHLER");}
+  };
+  const castScript=document.createElement("script");castScript.src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";castScript.async=true;castScript.onerror=()=>setCastState("CAST SDK OFFLINE");document.head.append(castScript);
+  $("castBtn").addEventListener("click",async()=>{
+    const url=$("castUrl").value.trim();
+    if(!url){message("Für Chromecast bitte eine direkte Stream-URL eintragen. Lokale iPad-Dateien sind nicht direkt erreichbar.");return;}
+    try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error("Nur HTTP(S)-URLs werden unterstützt.");if(!castReady)throw new Error("Chromecast-SDK nicht bereit. Cast benötigt Internet und einen unterstützten Chrome-Browser.");
+      const context=cast.framework.CastContext.getInstance();const session=await context.requestSession();castSession=session;
+      const mime=parsed.pathname.toLowerCase().endsWith(".webm")?"video/webm":parsed.pathname.toLowerCase().endsWith(".m3u8")?"application/x-mpegURL":"video/mp4";
+      const info=new chrome.cast.media.MediaInfo(url,mime);info.streamType=chrome.cast.media.StreamType.BUFFERED;
+      const request=new chrome.cast.media.LoadRequest(info);await session.loadMedia(request);setCastState("VERBUNDEN");message("Stream an Chromecast gesendet: "+parsed.host);
+    }catch(error){setCastState("NICHT VERBUNDEN");message("Chromecast: "+(error.message||String(error)));}
+  });
+  $("castStopBtn").addEventListener("click",async()=>{try{const context=cast.framework.CastContext.getInstance();await context.endCurrentSession(true);castSession=null;setCastState("GETRENNT");}catch(e){setCastState("NICHT VERBUNDEN");}});
+
   window.addEventListener("beforeunload",saveState);
   window.addEventListener("pagehide",saveState);
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false;});
