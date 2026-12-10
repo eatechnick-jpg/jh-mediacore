@@ -24,3 +24,12 @@
 .screen .output-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;background:#000}
 .screen:fullscreen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto!important;border:0;border-radius:0;margin:0}
 .screen:fullscreen .output-canvas{width:100%;height:100%}
+
+/* Output-only mode: hide controls so iPad screen mirroring carries only the HDMI canvas. */
+body.output-only{overflow:hidden;background:#000}
+body.output-only .app{max-width:none;width:100vw;height:100dvh;padding:0;margin:0}
+body.output-only .topbar,body.output-only .workspace>.library,body.output-only .stage-head,body.output-only .now-playing,body.output-only .seek,body.output-only .transport,body.output-only .control-panel,body.output-only .message,body.output-only footer{display:none!important}
+body.output-only .workspace{display:block;margin:0;width:100%;height:100%}
+body.output-only .stage{display:block;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:0;background:#000}
+body.output-only .screen{width:100vw;height:100dvh;max-height:none;min-height:0;aspect-ratio:auto!important;margin:0;border:0;border-radius:0}
+body.output-only .screen .output-canvas{width:100%;height:100%}
