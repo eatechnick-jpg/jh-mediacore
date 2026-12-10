@@ -1,0 +1,12 @@
+{
+  "name": "JH MediaCore",
+  "short_name": "MediaCore",
+  "description": "Offline-first local media player",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": []
+}
