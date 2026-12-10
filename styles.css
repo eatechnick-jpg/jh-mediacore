@@ -16,3 +16,11 @@
 .speed-row input{flex:1;min-width:90px;accent-color:var(--accent)}
 .help{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:520px){.control-grid{grid-template-columns:1fr 1fr}.control-section{padding:11px}.speed-row .text-btn{font-size:10px;padding:8px}.mapping-grid label{font-size:10px}}
+
+/* Fixed HDMI raster: iPad mirrors a standard 16:9 canvas; LED image is composed inside it. */
+.screen{aspect-ratio:16/9!important;min-height:0;max-height:none;width:100%;background:#000}
+.screen video{display:none!important}
+.screen .test-pattern{display:none!important}
+.screen .output-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;background:#000}
+.screen:fullscreen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto!important;border:0;border-radius:0;margin:0}
+.screen:fullscreen .output-canvas{width:100%;height:100%}
