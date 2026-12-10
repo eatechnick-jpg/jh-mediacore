@@ -7,6 +7,9 @@ This checklist distinguishes implemented browser behavior from hardware features
 - [ ] Confirm the service worker installs and the app shell loads after a reload.
 - [ ] On iPad Safari, add the app to the Home Screen and launch the installed icon.
 - [ ] Confirm the storage indicator changes to LOCAL STORAGE.
+- [ ] Export a JSON backup and verify the downloaded file exists.
+- [ ] Import the backup into a clean test profile and verify media count and playback.
+- [ ] Keep backup files outside the browser storage and test large media sets in advance.
 
 ## Media library
 - [ ] Import one MP4/H.264 file and one supported audio file.
