@@ -63,7 +63,7 @@
       const restored = payload.items.map((entry,index) => {
         if (typeof entry.name !== "string" || typeof entry.base64 !== "string") throw new Error("Backup-Eintrag ist unvollständig.");
         const bytes = base64ToBytes(entry.base64);
-        return {name:entry.name,type:entry.type || "application/octet-stream",size:bytes.byteLength,added:entry.added || Date.now(),order:index,blob:new Blob([bytes],{type:entry.type || "application/octet-stream"})};
+        return {name:entry.name,type:entry.type || "application/octet-stream",size:bytes.byteLength,added:entry.added || Date.now(),order:items.length+index,blob:new Blob([bytes],{type:entry.type || "application/octet-stream"})};
       });
       const total = restored.reduce((sum,item)=>sum+item.size,0);
       if (!confirm("Backup mit " + restored.length + " Medien (" + (total/1048576).toFixed(1) + " MB) in die lokale Mediathek übernehmen? Vorhandene Medien bleiben erhalten.")) return;
