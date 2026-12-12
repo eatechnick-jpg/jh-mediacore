@@ -99,9 +99,11 @@
   $("outputModeBtn").addEventListener("click",()=>{document.body.classList.toggle("output-only");$("outputModeBtn").textContent=document.body.classList.contains("output-only")?"Bedienoberfläche anzeigen":"Nur LED-Ausgabe";});
   $("fullscreenBtn").addEventListener("click",()=>{const el=$("screen");if(el.requestFullscreen)el.requestFullscreen().catch(()=>{document.body.classList.add("output-only");message("Ausgabeansicht aktiviert. iPad spiegelt jetzt die reine HDMI-Ausgabe.");});else{document.body.classList.add("output-only");message("Ausgabeansicht aktiviert. iPad spiegelt jetzt die reine HDMI-Ausgabe.");}});
   $("seek").addEventListener("input",()=>{if(Number.isFinite(video.duration)&&video.duration>0)video.currentTime=(Number($("seek").value)/1000)*video.duration;});
-  video.addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playState").textContent="PLAYING";saveState();});
-  video.addEventListener("pause",()=>{$("playBtn").textContent="▶";$("playState").textContent="PAUSED";saveState();});
-  video.addEventListener("timeupdate",()=>{if(Number.isFinite(video.duration)&&video.duration>0){$("seek").value=String(Math.round(video.currentTime/video.duration*1000));$("durationLabel").textContent=fmt(video.currentTime)+" / "+fmt(video.duration);}saveState();});
+  video.addEventListener("play",()=>{$("playBtn").textContent="Ⅱ";$("playState").textContent="PLAYING";saveState();startOutputLoop();});
+  video.addEventListener("pause",()=>{$("playBtn").textContent="▶";$("playState").textContent="PAUSED";saveState();stopOutputLoop();});
+  video.addEventListener("timeupdate",()=>{if(Number.isFinite(video.duration)&&video.duration>0){$("seek").value=String(Math.round(video.currentTime/video.duration*1000));$("durationLabel").textContent=fmt(video.currentTime)+" / "+fmt(video.duration);}saveState();if(video.paused)scheduleOutputDraw();});
+  video.addEventListener("loadeddata",scheduleOutputDraw);
+  video.addEventListener("seeked",scheduleOutputDraw);
   video.addEventListener("ended",async()=>{if($("loopToggle").checked){video.currentTime=0;try{await video.play();}catch(e){message("Loop pausiert – bitte Play drücken.");}}else if(items.length>1){select((current+1)%items.length,true);}});
   video.addEventListener("error",()=>{message("Dieses Dateiformat oder dieser Codec wird vom Browser nicht unterstützt.");$("playState").textContent="ERROR";});
 
@@ -127,6 +129,7 @@
     const screen=$("screen");screen.style.setProperty("--fit-mode",$("scaleMode").value);
     drawTestPattern();
     try{localStorage.setItem("jhmc-output-map",JSON.stringify({w,h,sx:sx*100,sy:sy*100,ox,oy,mode:$("scaleMode").value}));}catch(e){}
+    scheduleOutputDraw();
     message("LED-Fenster "+w+" × "+h+" wird mittig in ein HDMI-Raster 1920 × 1080 komponiert. HDMI-Timing bleibt iPad-gesteuert.");
   };
 
@@ -154,13 +157,26 @@
       try{hdmiCtx.drawImage(source,sx0,sy0,sw0,sh0,dx,dy,dw,dh);}catch(e){}
       hdmiCtx.restore();
     }
-    outputFrame=requestAnimationFrame(drawOutput);
+  };
+  // Render once for still images and test patterns. Animate only while video is actually playing.
+  const scheduleOutputDraw=()=>{
+    if(outputFrame)cancelAnimationFrame(outputFrame);
+    outputFrame=requestAnimationFrame(()=>{outputFrame=0;drawOutput();});
+  };
+  const stopOutputLoop=()=>{if(outputFrame)cancelAnimationFrame(outputFrame);outputFrame=0;scheduleOutputDraw();};
+  const startOutputLoop=()=>{
+    if(outputFrame||video.paused||document.hidden)return;
+    const tick=()=>{
+      if(video.paused||document.hidden){outputFrame=0;drawOutput();return;}
+      drawOutput();outputFrame=requestAnimationFrame(tick);
+    };
+    outputFrame=requestAnimationFrame(tick);
   };
   drawOutput();
 
   const setSpeed=value=>{const speed=bounded(value,.25,2,1);video.playbackRate=speed;$("speedRange").value=String(speed);$("speedLabel").textContent=speed.toFixed(2)+"×";};
-  $("testEnabled").addEventListener("change",()=>{testCanvas.hidden=!$("testEnabled").checked;if($("testEnabled").checked){drawTestPattern();$("placeholder").hidden=true;message("Festes Testbild aktiv. Auflösung: "+testCanvas.width+" × "+testCanvas.height);}else{$("placeholder").hidden=current>=0;message("Testbild deaktiviert.");}});
-  $("testType").addEventListener("change",drawTestPattern);
+  $("testEnabled").addEventListener("change",()=>{testCanvas.hidden=!$("testEnabled").checked;if($("testEnabled").checked){drawTestPattern();$("placeholder").hidden=true;message("Festes Testbild aktiv. Auflösung: "+testCanvas.width+" × "+testCanvas.height);}else{$("placeholder").hidden=current>=0;message("Testbild deaktiviert.");}scheduleOutputDraw();});
+  $("testType").addEventListener("change",()=>{drawTestPattern();scheduleOutputDraw();});
   $("signalPreset").addEventListener("change",()=>{const v=$("signalPreset").value;if(v!=="custom"){const [w,h]=v.split("x");$("mapWidth").value=w;$("mapHeight").value=h;applyMapping();}});
   $("applyMapping").addEventListener("click",applyMapping);
   document.querySelectorAll("[data-map]").forEach(button=>button.addEventListener("click",()=>{const [w,h]=button.dataset.map.split("x");$("mapWidth").value=w;$("mapHeight").value=h;$("signalPreset").value=button.dataset.map;applyMapping();}));
@@ -194,7 +210,8 @@
   $("castStopBtn").addEventListener("click",async()=>{try{const context=cast.framework.CastContext.getInstance();await context.endCurrentSession(true);castSession=null;setCastState("GETRENNT");}catch(e){setCastState("NICHT VERBUNDEN");}});
 
   window.addEventListener("beforeunload",saveState);
-  window.addEventListener("pagehide",saveState);
+  window.addEventListener("pagehide",()=>{saveState();if(outputFrame)cancelAnimationFrame(outputFrame);outputFrame=0;});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(outputFrame)cancelAnimationFrame(outputFrame);outputFrame=0;}else if(!video.paused)startOutputLoop();else scheduleOutputDraw();});
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false;});
   $("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").hidden=true;});
   const boot = async()=>{try{if(!("indexedDB" in window))throw new Error("IndexedDB nicht verfügbar");db=await openDb();await load();await updateStorage();$("storageState").textContent="LOCAL STORAGE";const state=JSON.parse(localStorage.getItem("jhmc-state")||"null");if(state?.currentId){const idx=items.findIndex(i=>i.id===state.currentId);if(idx>=0){restoring=true;await select(idx,false,state.time||0);message("Letzte Auswahl wiederhergestellt. Wiedergabe bitte manuell starten.");}}}catch(e){message("Lokaler Speicher nicht verfügbar: "+e.message);$("storageState").textContent="STORAGE ERROR";}};
